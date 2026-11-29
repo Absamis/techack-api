@@ -47,4 +47,17 @@ class Product extends Model
     {
         return $this->belongsTo(User::class);
     }
+
+    /**
+     * Retrieve the model for a bound value (resolves by ID or slug).
+     *
+     * @param mixed $value
+     * @param string|null $field
+     */
+    public function resolveRouteBinding($value, $field = null): ?Model
+    {
+        return $this->where('id', $value)
+            ->orWhere('slug', $value)
+            ->first();
+    }
 }
