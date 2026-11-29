@@ -23,7 +23,7 @@ class ProductController extends Controller
         $query = Product::query();
 
         // If unauthenticated or unless specified, only return active products
-        if (! $request->user() || ! $request->boolean('include_inactive')) {
+        if (!$request->user() || !$request->boolean('include_inactive')) {
             $query->where('is_active', true);
         }
 
@@ -73,6 +73,50 @@ class ProductController extends Controller
     }
 
     /**
+     * Display a listing of products owned by the authenticated user (auth:sanctum).
+     */
+    public function userProducts(Request $request): AnonymousResourceCollection
+    {
+        $query = $request->user()->products();
+
+        if ($request->has('is_active')) {
+            $query->where('is_active', $request->boolean('is_active'));
+        }
+
+        if ($search = $request->input('search')) {
+            $query->where(function ($q) use ($search): void {
+                $q->where('name', 'like', "%{$search}%")
+                    ->orWhere('description', 'like', "%{$search}%");
+            });
+        }
+
+        if ($category = $request->input('category')) {
+            $query->where('category', $category);
+        }
+
+        if ($minPrice = $request->input('min_price')) {
+            $query->where('price', '>=', (float) $minPrice);
+        }
+        if ($maxPrice = $request->input('max_price')) {
+            $query->where('price', '<=', (float) $maxPrice);
+        }
+
+        $sortBy = $request->input('sort_by', 'created_at');
+        $sortOrder = strtolower($request->input('sort_order', 'desc')) === 'asc' ? 'asc' : 'desc';
+
+        $allowedSorts = ['name', 'price', 'created_at', 'stock'];
+        if (in_array($sortBy, $allowedSorts, true)) {
+            $query->orderBy($sortBy, $sortOrder);
+        } else {
+            $query->latest();
+        }
+
+        $perPage = min(max((int) $request->input('per_page', 15), 1), 100);
+
+        return ProductResource::collection($query->paginate($perPage));
+    }
+
+    /**
      * Store a newly created product (auth:sanctum).
      */
     public function store(StoreProductRequest $request): JsonResponse
@@ -97,6 +141,12 @@ class ProductController extends Controller
      */
     public function update(UpdateProductRequest $request, Product $product): JsonResponse
     {
+        if ($request->user()->cannot('update', $product)) {
+            return response()->json([
+                'message' => 'You are not authorized to update this product.',
+            ], Response::HTTP_FORBIDDEN);
+        }
+
         $validated = $request->validated();
 
         if (isset($validated['name']) && empty($validated['slug']) && $validated['name'] !== $product->name) {
@@ -114,8 +164,13 @@ class ProductController extends Controller
     /**
      * Remove the specified product (auth:sanctum).
      */
-    public function destroy(Product $product): JsonResponse
+    public function destroy(Request $request, Product $product): JsonResponse
     {
+        // if ($request->user()->cannot('delete', $product)) {
+        //     return response()->json([
+        //         'message' => 'You are not authorized to delete this product.',
+        //     ], Response::HTTP_FORBIDDEN);
+        // }
         $product->delete();
 
         return response()->json([
@@ -134,7 +189,7 @@ class ProductController extends Controller
 
         while (
             Product::where('slug', $slug)
-                ->when($ignoreId !== null, fn ($query) => $query->where('id', '!=', $ignoreId))
+                ->when($ignoreId !== null, fn($query) => $query->where('id', '!=', $ignoreId))
                 ->exists()
         ) {
             $slug = "{$baseSlug}-{$counter}";

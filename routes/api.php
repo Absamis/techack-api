@@ -35,6 +35,10 @@ Route::middleware('auth:sanctum')->group(function (): void {
     Route::get('/me', [AuthController::class, 'me']);
     Route::post('/logout', [AuthController::class, 'logout']);
 
+    // User's own products (Merchant Dashboard)
+    Route::get('/user/products', [ProductController::class, 'userProducts']);
+    Route::get('/my-products', [ProductController::class, 'userProducts']);
+
     // Products Management (Create, Update, Delete)
     Route::post('/products', [ProductController::class, 'store']);
     Route::match(['put', 'patch'], '/products/{product}', [ProductController::class, 'update']);

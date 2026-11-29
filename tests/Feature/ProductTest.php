@@ -170,6 +170,7 @@ class ProductTest extends TestCase
     {
         $user = User::factory()->create();
         $product = Product::factory()->create([
+            'user_id' => $user->id,
             'name' => 'Old Product Name',
             'price' => 20.00,
             'stock' => 5,
@@ -195,6 +196,33 @@ class ProductTest extends TestCase
         ]);
     }
 
+    public function test_user_cannot_update_another_users_product(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $product = Product::factory()->create([
+            'user_id' => $owner->id,
+            'name' => 'Original Name',
+            'price' => 50.00,
+        ]);
+
+        $response = $this->actingAs($otherUser, 'sanctum')->putJson("/api/products/{$product->id}", [
+            'name' => 'Malicious Update',
+            'price' => 1.00,
+        ]);
+
+        $response->assertForbidden()
+            ->assertJson([
+                'message' => 'You are not authorized to update this product.',
+            ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'name' => 'Original Name',
+            'price' => 50.00,
+        ]);
+    }
+
     public function test_unauthenticated_user_cannot_update_product(): void
     {
         $product = Product::factory()->create();
@@ -209,7 +237,7 @@ class ProductTest extends TestCase
     public function test_authenticated_user_can_delete_product(): void
     {
         $user = User::factory()->create();
-        $product = Product::factory()->create();
+        $product = Product::factory()->create(['user_id' => $user->id]);
 
         $response = $this->actingAs($user, 'sanctum')->deleteJson("/api/products/{$product->id}");
 
@@ -223,11 +251,55 @@ class ProductTest extends TestCase
         ]);
     }
 
+    public function test_user_cannot_delete_another_users_product(): void
+    {
+        $owner = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $product = Product::factory()->create(['user_id' => $owner->id]);
+
+        $response = $this->actingAs($otherUser, 'sanctum')->deleteJson("/api/products/{$product->id}");
+
+        $response->assertForbidden()
+            ->assertJson([
+                'message' => 'You are not authorized to delete this product.',
+            ]);
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+        ]);
+    }
+
     public function test_unauthenticated_user_cannot_delete_product(): void
     {
         $product = Product::factory()->create();
 
         $response = $this->deleteJson("/api/products/{$product->id}");
+
+        $response->assertUnauthorized();
+    }
+
+    public function test_authenticated_user_can_fetch_own_products(): void
+    {
+        $userA = User::factory()->create();
+        $userB = User::factory()->create();
+
+        Product::factory()->count(2)->create(['user_id' => $userA->id]);
+        Product::factory()->count(3)->create(['user_id' => $userB->id]);
+
+        $response = $this->actingAs($userA, 'sanctum')->getJson('/api/user/products');
+
+        $response->assertOk()
+            ->assertJsonCount(2, 'data');
+
+        // Also test the alias endpoint /api/my-products
+        $aliasResponse = $this->actingAs($userA, 'sanctum')->getJson('/api/my-products');
+        $aliasResponse->assertOk()
+            ->assertJsonCount(2, 'data');
+    }
+
+    public function test_unauthenticated_user_cannot_fetch_user_products(): void
+    {
+        $response = $this->getJson('/api/user/products');
 
         $response->assertUnauthorized();
     }
