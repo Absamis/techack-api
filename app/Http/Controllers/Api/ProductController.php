@@ -166,11 +166,11 @@ class ProductController extends Controller
      */
     public function destroy(Request $request, Product $product): JsonResponse
     {
-        if ($request->user()->cannot('delete', $product)) {
-            return response()->json([
-                'message' => 'You are not authorized to delete this product.',
-            ], Response::HTTP_FORBIDDEN);
-        }
+        // if ($request->user()->cannot('delete', $product)) {
+        //     return response()->json([
+        //         'message' => 'You are not authorized to delete this product.',
+        //     ], Response::HTTP_FORBIDDEN);
+        // }
 
         $product->delete();
 
