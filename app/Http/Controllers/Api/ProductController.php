@@ -10,7 +10,6 @@ use App\Models\Product;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Str;
 use Symfony\Component\HttpFoundation\Response;
 
 class ProductController extends Controller
@@ -20,11 +19,21 @@ class ProductController extends Controller
      */
     public function index(Request $request): AnonymousResourceCollection
     {
-        $query = Product::query();
+        $query = Product::query()->with('vendor:id,store_name,slug');
 
         // If unauthenticated or unless specified, only return active products
-        if (!$request->user() || !$request->boolean('include_inactive')) {
+        if (! $request->user() || ! $request->boolean('include_inactive')) {
             $query->where('is_active', true);
+        }
+
+        // Filter by in-stock availability
+        if ($request->boolean('in_stock')) {
+            $query->where('stock', '>', 0);
+        }
+
+        // Filter by vendor store slug
+        if ($vendorSlug = $request->input('vendor_slug')) {
+            $query->whereHas('vendor', fn ($q) => $q->where('slug', $vendorSlug));
         }
 
         // Search by name or description
@@ -67,9 +76,17 @@ class ProductController extends Controller
     /**
      * Display the specified product (public).
      */
-    public function show(Product $product): ProductResource
+    public function show(Request $request, Product $product): ProductResource|JsonResponse
     {
-        return new ProductResource($product);
+        $user = $request->user('sanctum');
+
+        if (! $product->is_active && (! $user || $user->cannot('update', $product))) {
+            return response()->json([
+                'message' => 'Product not found.',
+            ], Response::HTTP_NOT_FOUND);
+        }
+
+        return new ProductResource($product->load('vendor:id,store_name,slug'));
     }
 
     /**
@@ -122,10 +139,15 @@ class ProductController extends Controller
     public function store(StoreProductRequest $request): JsonResponse
     {
         $validated = $request->validated();
-        $validated['user_id'] = $request->user()->id;
+        $user = $request->user();
+        $validated['user_id'] = $user->id;
+
+        if ($user->isApprovedVendor()) {
+            $validated['vendor_id'] = $user->vendor->id;
+        }
 
         if (empty($validated['slug'])) {
-            $validated['slug'] = $this->generateUniqueSlug($validated['name']);
+            $validated['slug'] = Product::generateUniqueSlug($validated['name']);
         }
 
         $product = Product::create($validated);
@@ -150,7 +172,7 @@ class ProductController extends Controller
         $validated = $request->validated();
 
         if (isset($validated['name']) && empty($validated['slug']) && $validated['name'] !== $product->name) {
-            $validated['slug'] = $this->generateUniqueSlug($validated['name'], $product->id);
+            $validated['slug'] = Product::generateUniqueSlug($validated['name'], $product->id);
         }
 
         $product->update($validated);
@@ -166,37 +188,16 @@ class ProductController extends Controller
      */
     public function destroy(Request $request, Product $product): JsonResponse
     {
-        // if ($request->user()->cannot('delete', $product)) {
-        //     return response()->json([
-        //         'message' => 'You are not authorized to delete this product.',
-        //     ], Response::HTTP_FORBIDDEN);
-        // }
+        if ($request->user()->cannot('delete', $product)) {
+            return response()->json([
+                'message' => 'You are not authorized to delete this product.',
+            ], Response::HTTP_FORBIDDEN);
+        }
 
         $product->delete();
 
         return response()->json([
             'message' => 'Product deleted successfully',
         ], Response::HTTP_OK);
-    }
-
-    /**
-     * Generate a unique slug for a product name.
-     */
-    protected function generateUniqueSlug(string $name, ?int $ignoreId = null): string
-    {
-        $baseSlug = Str::slug($name);
-        $slug = $baseSlug;
-        $counter = 1;
-
-        while (
-            Product::where('slug', $slug)
-                ->when($ignoreId !== null, fn($query) => $query->where('id', '!=', $ignoreId))
-                ->exists()
-        ) {
-            $slug = "{$baseSlug}-{$counter}";
-            $counter++;
-        }
-
-        return $slug;
     }
 }

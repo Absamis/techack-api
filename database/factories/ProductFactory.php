@@ -4,6 +4,7 @@ namespace Database\Factories;
 
 use App\Models\Product;
 use App\Models\User;
+use App\Models\Vendor;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Str;
 
@@ -23,6 +24,7 @@ class ProductFactory extends Factory
 
         return [
             'user_id' => User::factory(),
+            'vendor_id' => null,
             'name' => ucfirst($name),
             'slug' => Str::slug($name).'-'.fake()->unique()->randomNumber(4),
             'description' => fake()->paragraph(),
@@ -32,5 +34,16 @@ class ProductFactory extends Factory
             'image_url' => fake()->imageUrl(),
             'is_active' => true,
         ];
+    }
+
+    /**
+     * Bind the product to a specific vendor and its user.
+     */
+    public function forVendor(Vendor $vendor): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'user_id' => $vendor->user_id,
+            'vendor_id' => $vendor->id,
+        ]);
     }
 }
