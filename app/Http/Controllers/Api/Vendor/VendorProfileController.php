@@ -53,6 +53,8 @@ class VendorProfileController extends Controller
             'city',
             'state',
             'country',
+            'peearns_location_id',
+            'peearns_location_name',
             'logo_url',
             'banner_url',
         ]);

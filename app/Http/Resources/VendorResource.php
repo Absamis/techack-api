@@ -30,6 +30,8 @@ class VendorResource extends JsonResource
             'city' => $this->city,
             'state' => $this->state,
             'country' => $this->country,
+            'peearns_location_id' => $this->peearns_location_id,
+            'peearns_location_name' => $this->peearns_location_name,
             'logo_url' => $this->logo_url,
             'banner_url' => $this->banner_url,
             'status' => $this->status?->value,

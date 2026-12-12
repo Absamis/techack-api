@@ -23,6 +23,8 @@ use Illuminate\Support\Str;
     'city',
     'state',
     'country',
+    'peearns_location_id',
+    'peearns_location_name',
     'logo_url',
     'banner_url',
     'status',
@@ -45,6 +47,7 @@ class Vendor extends Model
     {
         return [
             'status' => VendorStatus::class,
+            'peearns_location_id' => 'integer',
             'approved_at' => 'datetime',
             'payout_details' => 'encrypted:array',
         ];
@@ -78,6 +81,16 @@ class Vendor extends Model
     public function orderItems(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Get the Peearns logistics errands initiated by or for this vendor.
+     *
+     * @return HasMany<LogisticsErrand, self>
+     */
+    public function logisticsErrands(): HasMany
+    {
+        return $this->hasMany(LogisticsErrand::class);
     }
 
     /**

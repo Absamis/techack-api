@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Customer;
 
+use App\Http\Resources\LogisticsErrandResource;
 use App\Models\Order;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -36,6 +37,8 @@ class CustomerOrderResource extends JsonResource
                 'city' => $this->shipping_city,
                 'state' => $this->shipping_state,
                 'country' => $this->shipping_country,
+                'peearns_location_id' => $this->peearns_location_id,
+                'peearns_location_name' => $this->peearns_location_name,
             ],
             'subtotal' => (float) $this->subtotal,
             'shipping_fee' => (float) $this->shipping_fee,
@@ -43,6 +46,7 @@ class CustomerOrderResource extends JsonResource
             'total' => (float) $this->total,
             'notes' => $this->notes,
             'items' => CustomerOrderItemResource::collection($this->whenLoaded('items')),
+            'logistics_errands' => LogisticsErrandResource::collection($this->whenLoaded('logisticsErrands')),
             'placed_at' => ($this->placed_at ?? $this->created_at)?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),
         ];

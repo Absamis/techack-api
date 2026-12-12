@@ -1,5 +1,6 @@
 <?php
 
+use App\Exceptions\PeearnsApiException;
 use App\Http\Middleware\EnsureAdminIsAuthorized;
 use App\Http\Middleware\EnsureVendorIsAuthorized;
 use Illuminate\Foundation\Application;
@@ -24,4 +25,14 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        $exceptions->render(function (PeearnsApiException $e, Request $request) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'message' => $e->getMessage(),
+                    'errors' => $e->errors,
+                    'peearns_status' => $e->peearnsStatus,
+                ], $e->statusCode);
+            }
+        });
     })->create();

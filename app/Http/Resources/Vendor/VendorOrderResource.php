@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Vendor;
 
+use App\Http\Resources\LogisticsErrandResource;
 use App\Models\Order;
 use App\Models\OrderItem;
 use Illuminate\Http\Request;
@@ -39,6 +40,8 @@ class VendorOrderResource extends JsonResource
                 'city' => $this->shipping_city,
                 'state' => $this->shipping_state,
                 'country' => $this->shipping_country,
+                'peearns_location_id' => $this->peearns_location_id,
+                'peearns_location_name' => $this->peearns_location_name,
             ],
             'vendor_subtotal' => round((float) $vendorItems->sum('subtotal'), 2),
             'vendor_items_count' => (int) $vendorItems->sum('quantity'),
@@ -49,6 +52,11 @@ class VendorOrderResource extends JsonResource
                 ->all(),
             'notes' => $this->notes,
             'items' => VendorOrderItemResource::collection($vendorItems),
+            'logistics_errands' => LogisticsErrandResource::collection(
+                $this->whenLoaded('logisticsErrands', fn () => $this->logisticsErrands
+                    ->when($vendorId !== null, fn ($errands) => $errands->where('vendor_id', $vendorId))
+                    ->values())
+            ),
             'placed_at' => ($this->placed_at ?? $this->created_at)?->toISOString(),
             'created_at' => $this->created_at?->toISOString(),
             'updated_at' => $this->updated_at?->toISOString(),

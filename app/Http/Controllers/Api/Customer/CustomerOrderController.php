@@ -29,7 +29,7 @@ class CustomerOrderController extends Controller
 
         $query = $request->user()
             ->orders()
-            ->with('items.vendor:id,store_name,slug')
+            ->with(['items.vendor:id,store_name,slug', 'logisticsErrands.vendor:id,store_name,slug'])
             ->orderByRaw('COALESCE(placed_at, created_at) DESC');
 
         if (! empty($validated['search'])) {
@@ -62,7 +62,7 @@ class CustomerOrderController extends Controller
         }
 
         return response()->json([
-            'data' => new CustomerOrderResource($order->load('items.vendor:id,store_name,slug')),
+            'data' => new CustomerOrderResource($order->load(['items.vendor:id,store_name,slug', 'logisticsErrands.vendor:id,store_name,slug'])),
         ], Response::HTTP_OK);
     }
 

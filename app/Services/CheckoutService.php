@@ -102,7 +102,7 @@ class CheckoutService
             }
 
             $subtotal = round($subtotal, 2);
-            $shippingFee = 0.0;
+            $shippingFee = isset($payload['shipping_fee']) ? round((float) $payload['shipping_fee'], 2) : 0.0;
             $total = round($subtotal + $shippingFee, 2);
 
             $order = Order::query()->create([
@@ -115,6 +115,8 @@ class CheckoutService
                 'shipping_city' => $payload['shipping_city'],
                 'shipping_state' => $payload['shipping_state'] ?? null,
                 'shipping_country' => $payload['shipping_country'],
+                'peearns_location_id' => isset($payload['peearns_location_id']) ? (int) $payload['peearns_location_id'] : null,
+                'peearns_location_name' => $payload['peearns_location_name'] ?? null,
                 'subtotal' => $subtotal,
                 'shipping_fee' => $shippingFee,
                 'discount_amount' => 0,

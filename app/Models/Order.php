@@ -21,6 +21,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'shipping_city',
     'shipping_state',
     'shipping_country',
+    'peearns_location_id',
+    'peearns_location_name',
     'subtotal',
     'shipping_fee',
     'discount_amount',
@@ -52,6 +54,7 @@ class Order extends Model
             'total' => 'decimal:2',
             'status' => OrderStatus::class,
             'payment_status' => PaymentStatus::class,
+            'peearns_location_id' => 'integer',
             'paid_at' => 'datetime',
             'placed_at' => 'datetime',
         ];
@@ -75,6 +78,16 @@ class Order extends Model
     public function items(): HasMany
     {
         return $this->hasMany(OrderItem::class);
+    }
+
+    /**
+     * Get the Peearns logistics errands associated with this order.
+     *
+     * @return HasMany<LogisticsErrand, self>
+     */
+    public function logisticsErrands(): HasMany
+    {
+        return $this->hasMany(LogisticsErrand::class);
     }
 
     /**

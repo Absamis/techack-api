@@ -77,6 +77,16 @@ class User extends Authenticatable
     }
 
     /**
+     * Get the logistics errands created by the user.
+     *
+     * @return HasMany<LogisticsErrand, self>
+     */
+    public function logisticsErrands(): HasMany
+    {
+        return $this->hasMany(LogisticsErrand::class);
+    }
+
+    /**
      * Determine whether the user has the vendor role.
      */
     public function isVendor(): bool

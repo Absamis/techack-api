@@ -26,7 +26,10 @@ class VendorOrderService
     {
         $query = Order::query()
             ->whereHas('items', fn (Builder $q) => $q->where('vendor_id', $vendor->id))
-            ->with(['items' => fn ($q) => $q->where('vendor_id', $vendor->id)->orderBy('id')]);
+            ->with([
+                'items' => fn ($q) => $q->where('vendor_id', $vendor->id)->orderBy('id'),
+                'logisticsErrands' => fn ($q) => $q->where('vendor_id', $vendor->id)->latest(),
+            ]);
 
         if (! empty($filters['search'])) {
             $search = $filters['search'];
@@ -81,6 +84,7 @@ class VendorOrderService
     {
         return $order->load([
             'items' => fn ($q) => $q->where('vendor_id', $vendor->id)->orderBy('id'),
+            'logisticsErrands' => fn ($q) => $q->where('vendor_id', $vendor->id)->latest(),
         ]);
     }
 

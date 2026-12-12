@@ -3,6 +3,8 @@
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\CartController;
 use App\Http\Controllers\Api\CheckoutController;
+use App\Http\Controllers\Api\LogisticsController;
+use App\Http\Controllers\Api\PeearnsWebhookController;
 use App\Http\Controllers\Api\ProductController;
 use Illuminate\Support\Facades\Route;
 
@@ -40,6 +42,31 @@ Route::prefix('cart')->name('cart.')->group(function (): void {
 
 // Checkout (Guest with inline password OR authenticated customer)
 Route::post('/checkout', [CheckoutController::class, 'store'])->name('checkout');
+
+// Peearns Webhooks
+Route::post('/webhooks/peearns', PeearnsWebhookController::class)->name('webhooks.peearns');
+
+// Logistics (Peearns Locations, Quotes & Direct User Deliveries)
+Route::prefix('logistics')->name('logistics.')->group(function (): void {
+    Route::get('/locations', [LogisticsController::class, 'locations'])->name('locations');
+    Route::post('/quote', [LogisticsController::class, 'quote'])->name('quote');
+
+    Route::middleware('auth:sanctum')->group(function (): void {
+        Route::get('/errands', [LogisticsController::class, 'index'])->name('errands.index');
+        Route::post('/errands', [LogisticsController::class, 'store'])->name('errands.store');
+        Route::post('/errands/verify-payment', [LogisticsController::class, 'verifyPayment'])->name('errands.verify-payment');
+        Route::get('/errands/{logisticsErrand}', [LogisticsController::class, 'show'])->name('errands.show');
+        Route::put('/errands/{logisticsErrand}/status', [LogisticsController::class, 'updateStatus'])->name('errands.status');
+        Route::put('/errands/{logisticsErrand}/runner', [LogisticsController::class, 'updateRunner'])->name('errands.runner');
+        Route::post('/errands/{logisticsErrand}/topup', [LogisticsController::class, 'topup'])->name('errands.topup');
+
+        Route::get('/errands/{logisticsErrand}/chat/{runnerId}', [LogisticsController::class, 'loadConversations'])->name('errands.chat.index');
+        Route::post('/errands/{logisticsErrand}/chat/{runnerId}', [LogisticsController::class, 'sendChat'])->name('errands.chat.send');
+        Route::delete('/errands/{logisticsErrand}/chat/{runnerId}', [LogisticsController::class, 'deleteChat'])->name('errands.chat.delete');
+        Route::get('/errands/{logisticsErrand}/chat/attachments/{messageId}/image', [LogisticsController::class, 'imageAttachment'])->name('errands.chat.image');
+        Route::get('/errands/{logisticsErrand}/chat/attachments/{messageId}/download', [LogisticsController::class, 'downloadAttachment'])->name('errands.chat.download');
+    });
+});
 
 /*
 |--------------------------------------------------------------------------

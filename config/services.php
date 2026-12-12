@@ -35,4 +35,13 @@ return [
         ],
     ],
 
+    'peearns' => [
+        'base_url' => env('PEEARNS_BASE_URL', 'https://peearns-api.peearns.com/api/bus/v1'),
+        'api_key' => env('PEEARNS_API_KEY'),
+        'api_secret' => env('PEEARNS_API_SECRET'),
+        'webhook_secret' => env('PEEARNS_WEBHOOK_SECRET', env('PEEARNS_API_SECRET')),
+        'callback_url' => env('PEEARNS_CALLBACK_URL', 'http://localhost:5173/logistics/payment-callback'),
+        'timeout' => (int) env('PEEARNS_TIMEOUT', 15),
+    ],
+
 ];

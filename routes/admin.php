@@ -3,6 +3,7 @@
 use App\Http\Controllers\Api\Admin\AdminAuthController;
 use App\Http\Controllers\Api\Admin\AdminCustomerController;
 use App\Http\Controllers\Api\Admin\AdminDashboardController;
+use App\Http\Controllers\Api\Admin\AdminLogisticsController;
 use App\Http\Controllers\Api\Admin\AdminOrderController;
 use App\Http\Controllers\Api\Admin\AdminProductController;
 use App\Http\Controllers\Api\Admin\AdminVendorController;
@@ -63,5 +64,11 @@ Route::middleware(['auth:sanctum', 'admin'])->group(function (): void {
     Route::prefix('orders')->name('orders.')->group(function (): void {
         Route::get('/', [AdminOrderController::class, 'index'])->name('index');
         Route::get('/{order}', [AdminOrderController::class, 'show'])->name('show');
+    });
+
+    // Platform Logistics Inspection
+    Route::prefix('logistics')->name('logistics.')->group(function (): void {
+        Route::get('/errands', [AdminLogisticsController::class, 'index'])->name('errands.index');
+        Route::get('/errands/{logisticsErrand}', [AdminLogisticsController::class, 'show'])->name('errands.show');
     });
 });

@@ -52,6 +52,8 @@ class UpdateVendorProfileRequest extends FormRequest
             'city' => ['nullable', 'string', 'max:120'],
             'state' => ['nullable', 'string', 'max:120'],
             'country' => ['nullable', 'string', 'max:120'],
+            'peearns_location_id' => ['nullable', 'integer', 'min:1'],
+            'peearns_location_name' => ['nullable', 'string', 'max:255'],
             'logo_url' => ['nullable', 'url', 'max:1000'],
             'banner_url' => ['nullable', 'url', 'max:1000'],
         ];
